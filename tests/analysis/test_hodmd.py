@@ -27,7 +27,7 @@ class TestHODMD:
             dmd = HODMD(dm, 1.0)
         assert len(caught) == 1
         assert caught[0].filename == __file__
-        dmd.delay == int(20 // 3)
+        assert dmd.delay == int(20 // 3)
         # explicit rank for reduction
         dmd = HODMD(dm, 1.0, rank_dr=10)
         assert dmd.svd_dr.rank == 10
