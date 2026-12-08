@@ -426,3 +426,61 @@ def test_external_decomposed_cavity(tmp_path, dataset):
                     rtol=0,
                     atol=0,
                 )
+
+
+def test_polyhedron_winding(tmp_path):
+    """Two stacked prisms share a triangle in a mesh with four-node faces."""
+    mesh = tmp_path / "constant/polyMesh"
+    mesh.mkdir(parents=True)
+    points = [(x, y, z) for z in range(3) for x, y in [(0, 0), (1, 0), (0, 1)]]
+    shared = (3, 4, 5)
+    boundaries = [
+        [(0, 2, 1), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)],
+        [(6, 7, 8), (3, 4, 7, 6), (4, 5, 8, 7), (5, 3, 6, 8)],
+    ]
+    faces = [shared, *boundaries[0], *boundaries[1]]
+
+    def listing(name, kind, rows, extra=""):
+        (mesh / name).write_text(
+            f"FoamFile {{format ascii; class {kind}; object {name}; {extra}}}\n"
+            + f"{len(rows)}\n(\n"
+            + "\n".join(rows)
+            + "\n)\n"
+        )
+
+    listing("points", "vectorField", [f"({x} {y} {z})" for x, y, z in points])
+    listing("faces", "faceList", [f"{len(f)}({' '.join(map(str, f))})" for f in faces])
+    listing(
+        "owner",
+        "labelList",
+        ["0"] * 5 + ["1"] * 4,
+        'note "nPoints:9 nCells:2 nFaces:9 nInternalFaces:1";',
+    )
+    listing("neighbour", "labelList", ["1"])
+    listing(
+        "boundary", "polyBoundaryMesh", ["walls {type wall; nFaces 8; startFace 1;}"]
+    )
+    (tmp_path / "1").mkdir()
+    write_field(tmp_path / "1/p", [13, 27])
+
+    FOAM2HDF5(str(tmp_path)).convert("fields.h5", fields=["p"], times=["1"])
+    with h5py.File(tmp_path / "fields.h5") as h5:
+        stream = iter(h5["constant/connectivity"][:].ravel().tolist())
+        np.testing.assert_array_equal(h5["variable/1/p"][:].ravel(), [13, 27])
+
+    def cycle(face):
+        start = face.index(min(face))
+        return tuple(face[start:] + face[:start])
+
+    for cell, internal in enumerate([shared, shared[::-1]]):
+        assert (next(stream), next(stream)) == (16, 5)
+        loops = [[next(stream) for _ in range(next(stream))] for _ in range(5)]
+        assert {cycle(f) for f in loops} == {
+            cycle(f) for f in [internal, *boundaries[cell]]
+        }
+        for loop in loops:
+            xyz = np.asarray(points)[loop]
+            center = np.array([1 / 3, 1 / 3, cell + 0.5])
+            normal = np.cross(xyz[1] - xyz[0], xyz[2] - xyz[0])
+            assert normal @ (xyz.mean(axis=0) - center) > 0
+    assert list(stream) == []

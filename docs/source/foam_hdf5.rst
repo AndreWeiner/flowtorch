@@ -16,6 +16,11 @@ Float64 geometry::
     )
 
 The converter retains polyhedral connectivity, cell centres and raw volumes.
+Older exports may contain internal faces with the same winding in both adjacent
+cells, which can produce incomplete slices and contours in ParaView. Regenerate
+the affected HDF5 mesh from OpenFOAM or repair its stored connectivity. For
+split exports, this includes the geometry file. The cell field values remain valid.
+
 With ``fields=None``, it exports supported cell-associated volume fields;
 face-associated fields such as ``phi`` are excluded. Explicitly requesting an
 unsupported field raises an error before creating output.

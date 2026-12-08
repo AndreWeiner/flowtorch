@@ -1011,6 +1011,10 @@ class FOAM2HDF5(object):
         )
         repeated_faces = pt.repeat_interleave(face_ids, counts)
         destinations = pt.repeat_interleave(face_starts + 1, counts) + local_ids
+        # OpenFOAM stores each face in owner winding. Traverse neighbour
+        # incidences from their last vertex, using the unpadded polygon size.
+        first_vertex = pt.where(order >= len(owners), counts - 1, 0)
+        local_ids.sub_(pt.repeat_interleave(first_vertex, counts)).abs_()
         topology[destinations] = faces[repeated_faces, local_ids].long()
         self._topology = topology
         return n_cells, self._mesh_points.size()[0], topology.size()[0]
