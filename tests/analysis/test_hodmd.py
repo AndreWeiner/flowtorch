@@ -23,8 +23,11 @@ class TestHODMD:
     def test_init(self):
         dm = pt.rand((50, 20))
         # minimal construction
-        dmd = HODMD(dm, 1.0)
-        dmd.delay == int(20 // 3)
+        with pytest.warns(DeprecationWarning, match=r"flowtorch[.]rom[.]DMD") as caught:
+            dmd = HODMD(dm, 1.0)
+        assert len(caught) == 1
+        assert caught[0].filename == __file__
+        assert dmd.delay == int(20 // 3)
         # explicit rank for reduction
         dmd = HODMD(dm, 1.0, rank_dr=10)
         assert dmd.svd_dr.rank == 10

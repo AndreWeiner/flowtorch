@@ -4,6 +4,7 @@
 from typing import Tuple, Set, Union, List
 from math import sqrt
 from collections import defaultdict
+import warnings
 
 # third party packages
 import torch as pt
@@ -202,6 +203,12 @@ class DMD(object):
         .. _TDMD: http://cwrowley.princeton.edu/papers/Hemati-2017a.pdf
         .. _CDMD: https://doi.org/10.1137/18M1233960
         """
+        if type(self) is DMD:
+            warnings.warn(
+                "flowtorch.analysis.DMD is deprecated. Use flowtorch.rom.DMD instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
         self._dm = [data_matrix] if isinstance(data_matrix, pt.Tensor) else data_matrix
         self._complex = pt.is_complex(self._dm[0])
         self._dt = dt
@@ -436,7 +443,7 @@ class DMD(object):
                 for a, dm in zip(self.amplitude, self._dm)
             ]
         else:
-            return pt.diag(self.amplitude) @ pt.vander(
+            return pt.diag(self.amplitude) @ pt.linalg.vander(
                 self.eigvals, N=self._dm[0].shape[1]
             )
 

@@ -1,6 +1,7 @@
 """Implementation of the higher-order DMD (HODMD)."""
 
 from typing import Any, Tuple, Union
+import warnings
 import torch as pt
 from .svd import SVD
 from .dmd import DMD
@@ -102,6 +103,12 @@ class HODMD(DMD):
         :type rank_dr: int, optional
 
         """
+        warnings.warn(
+            "flowtorch.analysis.HODMD is deprecated. Use flowtorch.rom.DMD "
+            "with flowtorch.rom.TimeDelayEmbedding instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         self._dm_org = data_matrix
         self._rows_org, self._cols_org = data_matrix.shape
         if delay is None:
