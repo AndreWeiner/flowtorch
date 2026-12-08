@@ -1,7 +1,7 @@
 """Unit tests for the DMD class."""
 
 # third party packages
-from pytest import raises
+from pytest import raises, warns
 import torch as pt
 
 # flowtorch packages
@@ -21,6 +21,15 @@ def test_fb_consistent_operator():
     assert op.shape == (10, 10)
     keys = ["p_res", "d_res", "p_eps", "d_eps", "f_err", "b_err", "rho"]
     assert all([k in log.keys() for k in keys])
+
+
+def test_single_trajectory_reconstruction_order():
+    data = pt.tensor([[1, 0.5, 0.25, 0.125], [1, 2, 4, 8]], dtype=pt.float64)
+    with warns(DeprecationWarning, match=r"flowtorch\.rom\.DMD") as caught:
+        dmd = DMD(data, dt=1.0, rank=2)
+    assert len(caught) == 1
+    assert caught[0].filename == __file__
+    pt.testing.assert_close(dmd.reconstruction, data)
 
 
 def test_DMD_single_matrix():
