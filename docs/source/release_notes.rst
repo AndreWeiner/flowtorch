@@ -1,8 +1,8 @@
 Release notes
 =============
 
-Unreleased
-----------
+1.12.0
+------
 
 * Convert static decomposed OpenFOAM cases directly to split HDF5/XDMF with
   numerically ordered processor zones and reusable Float64 geometry.
@@ -11,6 +11,12 @@ Unreleased
 * Stream split OpenFOAM conversion fields sequentially, including ASCII/gzip,
   and release each processor geometry before assembling the next.
 
+* Correct internal face winding in OpenFOAM polyhedron exports. Regenerate or
+  repair the stored connectivity of affected meshes for slicing and contouring.
+* Restore chronological snapshot order in single-trajectory DMD reconstructions.
+* Deprecate the legacy analysis DMD and HODMD constructors. Use
+  ``flowtorch.rom.DMD`` for new models and add ``flowtorch.rom.TimeDelayEmbedding``
+  for delay coordinates.
 
 1.11.0
 ------
